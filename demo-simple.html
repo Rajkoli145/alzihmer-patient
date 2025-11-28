@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AR Dementia Aid - Simple Demo</title>
+    <style>
+        /* Inline CSS for immediate testing */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            min-height: 100vh;
+        }
+        
+        .app-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .camera-container {
+            position: relative;
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            aspect-ratio: 16/9;
+        }
+        
+        #video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .face-overlay {
+            position: absolute;
+            background: rgba(76, 175, 80, 0.2);
+            border: 2px solid rgba(76, 175, 80, 0.8);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            transform: translateX(-50%);
+            backdrop-filter: blur(5px);
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+            to { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+        
+        .control-panel {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        
+        .btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+        
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+        
+        .btn-primary {
+            background: rgba(76, 175, 80, 0.3);
+            border-color: rgba(76, 175, 80, 0.6);
+        }
+        
+        .btn-danger {
+            background: rgba(244, 67, 54, 0.3);
+            border-color: rgba(244, 67, 54, 0.6);
+        }
+        
+        .status-message {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(76, 175, 80, 0.9);
+            padding: 15px 20px;
+            border-radius: 10px;
+            z-index: 1000;
+        }
+        
+        .status-message.hidden { display: none; }
+        .status-message.error { background: rgba(244, 67, 54, 0.9); }
+        .status-message.warning { background: rgba(255, 152, 0, 0.9); }
+        
+        .reminder-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 87, 34, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            z-index: 2000;
+            animation: popupAppear 0.5s ease-out;
+        }
+        
+        .reminder-popup.hidden { display: none; }
+        
+        .reminder-popup h2 {
+            font-size: 2em;
+            margin-bottom: 15px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        @keyframes popupAppear {
+            from { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+            to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+        
+        .demo-faces {
+            margin-top: 20px;
+            text-align: center;
+        }
+        
+        .demo-person {
+            background: rgba(0, 0, 0, 0.5);
+            margin: 10px;
+            padding: 15px;
+            border-radius: 10px;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <h1>AR Dementia Aid - Simple Demo</h1>
+            <p>Camera & Interface Test (Face Recognition Simulation)</p>
+        </header>
+
+        <div class="camera-container">
+            <video id="video" autoplay muted playsinline></video>
+            <div id="face-labels"></div>
+        </div>
+
+        <div class="control-panel">
+            <button id="start-camera" class="btn btn-primary">Start Camera</button>
+            <button id="simulate-face" class="btn">Simulate Known Face</button>
+            <button id="simulate-unknown" class="btn">Simulate Unknown Face</button>
+            <button id="show-reminder" class="btn">Test Medicine Reminder</button>
+        </div>
+
+        <div class="demo-faces">
+            <div class="demo-person">
+                <strong>👨 Pranav (Son)</strong><br>
+                <small>Click "Simulate Known Face" to test recognition</small>
+            </div>
+            <div class="demo-person">
+                <strong>👩 Ananya (Daughter)</strong><br>
+                <small>Face recognition would identify family members</small>
+            </div>
+        </div>
+
+        <div id="status-message" class="status-message hidden"></div>
+        
+        <div id="medicine-reminder" class="reminder-popup hidden">
+            <h2>⏰ Medicine Reminder</h2>
+            <p>It's time to take your medicine!</p>
+            <button id="dismiss-reminder" class="btn btn-primary">Got it!</button>
+        </div>
+    </div>
+
+    <script>
+        class SimpleDemoApp {
+            constructor() {
+                this.video = document.getElementById('video');
+                this.faceLabelsContainer = document.getElementById('face-labels');
+                this.statusMessage = document.getElementById('status-message');
+                this.medicineReminder = document.getElementById('medicine-reminder');
+                this.isVideoStarted = false;
+                
+                this.knownPeople = [
+                    { name: 'Pranav', relation: 'Son' },
+                    { name: 'Ananya', relation: 'Daughter' }
+                ];
+                
+                this.setupEventListeners();
+                this.showStatus('Simple demo ready! This simulates the face recognition functionality.', 'success');
+            }
+            
+            setupEventListeners() {
+                document.getElementById('start-camera').addEventListener('click', () => this.toggleCamera());
+                document.getElementById('simulate-face').addEventListener('click', () => this.simulateKnownFace());
+                document.getElementById('simulate-unknown').addEventListener('click', () => this.simulateUnknownFace());
+                document.getElementById('show-reminder').addEventListener('click', () => this.showMedicineReminder());
+                document.getElementById('dismiss-reminder').addEventListener('click', () => this.dismissReminder());
+            }
+            
+            async toggleCamera() {
+                if (!this.isVideoStarted) {
+                    await this.startCamera();
+                } else {
+                    this.stopCamera();
+                }
+            }
+            
+            async startCamera() {
+                try {
+                    this.showStatus('Starting camera...', 'info');
+                    
+                    // Check if getUserMedia is available
+                    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                        throw new Error('getUserMedia is not supported in this browser');
+                    }
+                    
+                    // Try different camera constraints
+                    const constraints = [
+                        { video: { facingMode: 'user' } },
+                        { video: true },
+                        { video: { width: 640, height: 480 } }
+                    ];
+                    
+                    let stream = null;
+                    let lastError = null;
+                    
+                    for (const constraint of constraints) {
+                        try {
+                            console.log('Trying constraint:', constraint);
+                            stream = await navigator.mediaDevices.getUserMedia(constraint);
+                            break;
+                        } catch (err) {
+                            console.log('Constraint failed:', constraint, err.message);
+                            lastError = err;
+                            continue;
+                        }
+                    }
+                    
+                    if (!stream) {
+                        throw lastError || new Error('All camera constraints failed');
+                    }
+                    
+                    this.video.srcObject = stream;
+                    this.isVideoStarted = true;
+                    
+                    const btn = document.getElementById('start-camera');
+                    btn.textContent = 'Stop Camera';
+                    btn.classList.remove('btn-primary');
+                    btn.classList.add('btn-danger');
+                    
+                    this.showStatus('Camera started! Try the simulation buttons below.', 'success');
+                    
+                } catch (error) {
+                    console.error('Camera error:', error);
+                    
+                    let errorMessage = 'Camera access failed: ';
+                    
+                    if (error.name === 'NotAllowedError') {
+                        errorMessage += 'Permission denied. Please allow camera access in your browser settings.';
+                    } else if (error.name === 'NotFoundError') {
+                        errorMessage += 'No camera found. Please connect a camera.';
+                    } else if (error.name === 'NotReadableError') {
+                        errorMessage += 'Camera is being used by another application.';
+                    } else if (error.name === 'OverconstrainedError') {
+                        errorMessage += 'Camera constraints not supported.';
+                    } else {
+                        errorMessage += error.message;
+                    }
+                    
+                    this.showStatus(errorMessage, 'error');
+                    
+                    // Show additional help
+                    setTimeout(() => {
+                        this.showStatus('Try: 1) Refresh page 2) Check browser settings 3) Close other camera apps', 'warning');
+                    }, 3000);
+                }
+            }
+            
+            stopCamera() {
+                if (this.video.srcObject) {
+                    const tracks = this.video.srcObject.getTracks();
+                    tracks.forEach(track => track.stop());
+                    this.video.srcObject = null;
+                }
+                
+                this.isVideoStarted = false;
+                this.clearFaceLabels();
+                
+                const btn = document.getElementById('start-camera');
+                btn.textContent = 'Start Camera';
+                btn.classList.remove('btn-danger');
+                btn.classList.add('btn-primary');
+                
+                this.showStatus('Camera stopped', 'info');
+            }
+            
+            simulateKnownFace() {
+                if (!this.isVideoStarted) {
+                    this.showStatus('Please start the camera first!', 'warning');
+                    return;
+                }
+                
+                this.clearFaceLabels();
+                const person = this.knownPeople[Math.floor(Math.random() * this.knownPeople.length)];
+                this.showFaceLabel(`This is your ${person.relation} ${person.name}`, 'known');
+                this.showStatus(`Recognized: ${person.name} (${person.relation})`, 'success');
+            }
+            
+            simulateUnknownFace() {
+                if (!this.isVideoStarted) {
+                    this.showStatus('Please start the camera first!', 'warning');
+                    return;
+                }
+                
+                this.clearFaceLabels();
+                this.showFaceLabel("Sorry, I don't know this person", 'unknown');
+                this.showStatus('Unknown person detected', 'warning');
+            }
+            
+            showFaceLabel(text, type) {
+                const label = document.createElement('div');
+                label.className = `face-overlay ${type}`;
+                label.textContent = text;
+                
+                // Position randomly in center area of video
+                const videoRect = this.video.getBoundingClientRect();
+                label.style.left = `${videoRect.width * (0.3 + Math.random() * 0.4)}px`;
+                label.style.top = `${videoRect.height * (0.2 + Math.random() * 0.3)}px`;
+                
+                if (type === 'unknown') {
+                    label.style.borderColor = 'rgba(255, 152, 0, 0.8)';
+                    label.style.background = 'rgba(255, 152, 0, 0.2)';
+                }
+                
+                this.faceLabelsContainer.appendChild(label);
+                
+                // Auto-remove after 3 seconds
+                setTimeout(() => {
+                    if (label.parentNode) {
+                        label.parentNode.removeChild(label);
+                    }
+                }, 3000);
+            }
+            
+            clearFaceLabels() {
+                this.faceLabelsContainer.innerHTML = '';
+            }
+            
+            showMedicineReminder() {
+                this.medicineReminder.classList.remove('hidden');
+                this.showStatus('Medicine reminder triggered!', 'info');
+                
+                // Auto-dismiss after 10 seconds for demo
+                setTimeout(() => {
+                    if (!this.medicineReminder.classList.contains('hidden')) {
+                        this.dismissReminder();
+                    }
+                }, 10000);
+            }
+            
+            dismissReminder() {
+                this.medicineReminder.classList.add('hidden');
+                this.showStatus('Medicine reminder dismissed', 'success');
+            }
+            
+            showStatus(message, type = 'info') {
+                this.statusMessage.textContent = message;
+                this.statusMessage.className = `status-message ${type}`;
+                this.statusMessage.classList.remove('hidden');
+                
+                setTimeout(() => {
+                    this.statusMessage.classList.add('hidden');
+                }, 4000);
+            }
+        }
+        
+        // Initialize the demo
+        document.addEventListener('DOMContentLoaded', () => {
+            new SimpleDemoApp();
+        });
+    </script>
+</body>
+</html>

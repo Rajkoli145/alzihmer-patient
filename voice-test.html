@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Recognition Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f0f0f0;
+        }
+        
+        .test-section {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        
+        button:hover { background: #0056b3; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        
+        .recording {
+            background: #dc3545 !important;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        .status.info { background: #d1ecf1; border: 1px solid #bee5eb; }
+        .status.success { background: #d4edda; border: 1px solid #c3e6cb; }
+        .status.error { background: #f8d7da; border: 1px solid #f5c6cb; }
+        .status.warning { background: #fff3cd; border: 1px solid #ffeaa7; }
+        
+        pre {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 5px;
+            padding: 10px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+        
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <h1>🎤 Voice Recognition Debug Tool</h1>
+    
+    <div class="test-section">
+        <h2>Browser Compatibility Check</h2>
+        <div id="compatibility-info"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Microphone Permission Test</h2>
+        <button id="test-mic">Test Microphone Access</button>
+        <div id="mic-status"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Speech Recognition Test</h2>
+        <button id="start-speech" disabled>🎤 Start Speech Recognition</button>
+        <button id="stop-speech" class="hidden">⏹️ Stop Recognition</button>
+        <div id="speech-status"></div>
+        <div id="speech-results"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Debug Log</h2>
+        <button id="clear-log">Clear Log</button>
+        <pre id="debug-log"></pre>
+    </div>
+
+    <script>
+        class VoiceDebugger {
+            constructor() {
+                this.recognition = null;
+                this.isListening = false;
+                this.log('Voice debugger initialized');
+                
+                this.setupEventListeners();
+                this.checkCompatibility();
+            }
+            
+            setupEventListeners() {
+                document.getElementById('test-mic').addEventListener('click', () => this.testMicrophone());
+                document.getElementById('start-speech').addEventListener('click', () => this.startSpeechRecognition());
+                document.getElementById('stop-speech').addEventListener('click', () => this.stopSpeechRecognition());
+                document.getElementById('clear-log').addEventListener('click', () => this.clearLog());
+            }
+            
+            log(message) {
+                const timestamp = new Date().toLocaleTimeString();
+                const logElement = document.getElementById('debug-log');
+                console.log(message);
+                logElement.textContent += `[${timestamp}] ${message}\n`;
+                logElement.scrollTop = logElement.scrollHeight;
+            }
+            
+            showStatus(elementId, message, type = 'info') {
+                const element = document.getElementById(elementId);
+                element.innerHTML = `<div class="status ${type}">${message}</div>`;
+            }
+            
+            checkCompatibility() {
+                const info = document.getElementById('compatibility-info');
+                let html = '<ul>';
+                
+                // Browser info
+                html += `<li><strong>User Agent:</strong> ${navigator.userAgent}</li>`;
+                html += `<li><strong>Protocol:</strong> ${window.location.protocol}</li>`;
+                html += `<li><strong>Host:</strong> ${window.location.host}</li>`;
+                
+                // Check Speech Recognition API
+                const hasWebkitSpeech = 'webkitSpeechRecognition' in window;
+                const hasSpeech = 'SpeechRecognition' in window;
+                
+                html += `<li><strong>webkitSpeechRecognition:</strong> ${hasWebkitSpeech ? '✅ Available' : '❌ Not Available'}</li>`;
+                html += `<li><strong>SpeechRecognition:</strong> ${hasSpeech ? '✅ Available' : '❌ Not Available'}</li>`;
+                
+                // Check MediaDevices
+                const hasMediaDevices = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+                html += `<li><strong>MediaDevices API:</strong> ${hasMediaDevices ? '✅ Available' : '❌ Not Available'}</li>`;
+                
+                // Check Permissions API
+                const hasPermissions = 'permissions' in navigator;
+                html += `<li><strong>Permissions API:</strong> ${hasPermissions ? '✅ Available' : '❌ Not Available'}</li>`;
+                
+                html += '</ul>';
+                info.innerHTML = html;
+                
+                this.log(`Browser compatibility checked - Speech API: ${hasWebkitSpeech || hasSpeech}`);
+                
+                // Initialize speech recognition if available
+                if (hasWebkitSpeech || hasSpeech) {
+                    this.initializeSpeechRecognition();
+                } else {
+                    this.showStatus('speech-status', '❌ Speech Recognition API not supported in this browser', 'error');
+                }
+            }
+            
+            async testMicrophone() {
+                this.log('Testing microphone access...');
+                
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    this.showStatus('mic-status', '✅ Microphone access granted successfully!', 'success');
+                    this.log('Microphone access granted');
+                    
+                    // Enable speech recognition button
+                    document.getElementById('start-speech').disabled = false;
+                    
+                    // Stop the stream
+                    stream.getTracks().forEach(track => track.stop());
+                    
+                } catch (error) {
+                    this.log(`Microphone access failed: ${error.name} - ${error.message}`);
+                    
+                    let message = 'Microphone access failed: ';
+                    switch (error.name) {
+                        case 'NotAllowedError':
+                            message += 'Permission denied. Please allow microphone access in browser settings.';
+                            break;
+                        case 'NotFoundError':
+                            message += 'No microphone found. Please connect a microphone.';
+                            break;
+                        case 'NotReadableError':
+                            message += 'Microphone is being used by another application.';
+                            break;
+                        default:
+                            message += error.message;
+                    }
+                    
+                    this.showStatus('mic-status', `❌ ${message}`, 'error');
+                }
+            }
+            
+            initializeSpeechRecognition() {
+                try {
+                    // Try webkit first (Chrome, Safari)
+                    if ('webkitSpeechRecognition' in window) {
+                        this.recognition = new webkitSpeechRecognition();
+                        this.log('Using webkitSpeechRecognition');
+                    } else if ('SpeechRecognition' in window) {
+                        this.recognition = new SpeechRecognition();
+                        this.log('Using SpeechRecognition');
+                    }
+                    
+                    if (!this.recognition) {
+                        throw new Error('Speech Recognition API not available');
+                    }
+                    
+                    // Configure recognition
+                    this.recognition.continuous = false;
+                    this.recognition.interimResults = true;
+                    this.recognition.lang = 'en-US';
+                    this.recognition.maxAlternatives = 3;
+                    
+                    // Event handlers
+                    this.recognition.onstart = () => {
+                        this.log('Speech recognition started');
+                        this.isListening = true;
+                        this.showStatus('speech-status', '🎤 Listening... Please speak now!', 'info');
+                        
+                        const startBtn = document.getElementById('start-speech');
+                        const stopBtn = document.getElementById('stop-speech');
+                        startBtn.classList.add('hidden');
+                        stopBtn.classList.remove('hidden');
+                    };
+                    
+                    this.recognition.onresult = (event) => {
+                        this.log(`Speech result event - ${event.results.length} results`);
+                        
+                        let interimTranscript = '';
+                        let finalTranscript = '';
+                        
+                        for (let i = 0; i < event.results.length; i++) {
+                            const result = event.results[i];
+                            const transcript = result[0].transcript;
+                            
+                            if (result.isFinal) {
+                                finalTranscript += transcript;
+                                this.log(`Final result: "${transcript}" (confidence: ${result[0].confidence})`);
+                            } else {
+                                interimTranscript += transcript;
+                                this.log(`Interim result: "${transcript}"`);
+                            }
+                        }
+                        
+                        let displayText = '';
+                        if (finalTranscript) {
+                            displayText = `<strong>Final:</strong> ${finalTranscript}`;
+                            if (interimTranscript) {
+                                displayText += `<br><em>Interim:</em> ${interimTranscript}`;
+                            }
+                        } else if (interimTranscript) {
+                            displayText = `<em>Hearing:</em> ${interimTranscript}`;
+                        }
+                        
+                        document.getElementById('speech-results').innerHTML = displayText;
+                    };
+                    
+                    this.recognition.onerror = (event) => {
+                        this.log(`Speech recognition error: ${event.error}`);
+                        
+                        let errorMessage = 'Speech recognition error: ';
+                        switch (event.error) {
+                            case 'no-speech':
+                                errorMessage += 'No speech detected. Please try speaking louder.';
+                                break;
+                            case 'audio-capture':
+                                errorMessage += 'Audio capture failed. Check microphone.';
+                                break;
+                            case 'not-allowed':
+                                errorMessage += 'Microphone permission denied.';
+                                break;
+                            case 'network':
+                                errorMessage += 'Network error occurred.';
+                                break;
+                            case 'service-not-allowed':
+                                errorMessage += 'Speech service not allowed. Try HTTPS.';
+                                break;
+                            default:
+                                errorMessage += event.error;
+                        }
+                        
+                        this.showStatus('speech-status', `❌ ${errorMessage}`, 'error');
+                        this.resetButtons();
+                    };
+                    
+                    this.recognition.onend = () => {
+                        this.log('Speech recognition ended');
+                        this.isListening = false;
+                        this.showStatus('speech-status', 'Speech recognition stopped', 'info');
+                        this.resetButtons();
+                    };
+                    
+                    this.showStatus('speech-status', '✅ Speech Recognition initialized. Test microphone first, then try speech recognition.', 'success');
+                    
+                } catch (error) {
+                    this.log(`Failed to initialize speech recognition: ${error.message}`);
+                    this.showStatus('speech-status', `❌ Failed to initialize: ${error.message}`, 'error');
+                }
+            }
+            
+            startSpeechRecognition() {
+                if (!this.recognition) {
+                    this.showStatus('speech-status', '❌ Speech recognition not initialized', 'error');
+                    return;
+                }
+                
+                try {
+                    this.log('Starting speech recognition...');
+                    this.recognition.start();
+                } catch (error) {
+                    this.log(`Failed to start speech recognition: ${error.message}`);
+                    this.showStatus('speech-status', `❌ Failed to start: ${error.message}`, 'error');
+                }
+            }
+            
+            stopSpeechRecognition() {
+                if (this.recognition && this.isListening) {
+                    this.log('Stopping speech recognition...');
+                    this.recognition.stop();
+                }
+            }
+            
+            resetButtons() {
+                const startBtn = document.getElementById('start-speech');
+                const stopBtn = document.getElementById('stop-speech');
+                startBtn.classList.remove('hidden');
+                stopBtn.classList.add('hidden');
+            }
+            
+            clearLog() {
+                document.getElementById('debug-log').textContent = '';
+            }
+        }
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new VoiceDebugger();
+        });
+    </script>
+</body>
+</html>

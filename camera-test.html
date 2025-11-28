@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camera Test - Debug</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f0f0f0;
+        }
+        
+        video {
+            width: 100%;
+            max-width: 640px;
+            height: auto;
+            border: 2px solid #333;
+            border-radius: 10px;
+            background: #000;
+        }
+        
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        
+        button:hover {
+            background: #0056b3;
+        }
+        
+        .info {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            border-radius: 5px;
+            padding: 10px;
+            margin: 10px 0;
+        }
+        
+        .error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            border-radius: 5px;
+            padding: 10px;
+            margin: 10px 0;
+            color: #721c24;
+        }
+        
+        .success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            border-radius: 5px;
+            padding: 10px;
+            margin: 10px 0;
+            color: #155724;
+        }
+        
+        pre {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 5px;
+            padding: 10px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎥 Camera Access Test</h1>
+    
+    <div class="info">
+        <strong>Browser Info:</strong>
+        <ul>
+            <li>User Agent: <span id="user-agent"></span></li>
+            <li>Protocol: <span id="protocol"></span></li>
+            <li>Host: <span id="host"></span></li>
+            <li>MediaDevices Support: <span id="media-support"></span></li>
+        </ul>
+    </div>
+    
+    <video id="video" autoplay muted playsinline></video>
+    
+    <div>
+        <button id="test-camera">🎥 Test Camera Access</button>
+        <button id="stop-camera">⏹️ Stop Camera</button>
+        <button id="check-permissions">🔒 Check Permissions</button>
+        <button id="enum-devices">📱 List Devices</button>
+    </div>
+    
+    <div id="messages"></div>
+    
+    <h3>Debug Log:</h3>
+    <pre id="debug-log"></pre>
+
+    <script>
+        class CameraDebugger {
+            constructor() {
+                this.video = document.getElementById('video');
+                this.messages = document.getElementById('messages');
+                this.debugLog = document.getElementById('debug-log');
+                this.stream = null;
+                
+                this.initializeInfo();
+                this.setupEventListeners();
+                this.log('Camera debugger initialized');
+            }
+            
+            initializeInfo() {
+                document.getElementById('user-agent').textContent = navigator.userAgent;
+                document.getElementById('protocol').textContent = window.location.protocol;
+                document.getElementById('host').textContent = window.location.host;
+                document.getElementById('media-support').textContent = 
+                    !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? 'Yes' : 'No';
+            }
+            
+            setupEventListeners() {
+                document.getElementById('test-camera').addEventListener('click', () => this.testCamera());
+                document.getElementById('stop-camera').addEventListener('click', () => this.stopCamera());
+                document.getElementById('check-permissions').addEventListener('click', () => this.checkPermissions());
+                document.getElementById('enum-devices').addEventListener('click', () => this.enumerateDevices());
+            }
+            
+            log(message) {
+                const timestamp = new Date().toLocaleTimeString();
+                console.log(message);
+                this.debugLog.textContent += `[${timestamp}] ${message}\n`;
+                this.debugLog.scrollTop = this.debugLog.scrollHeight;
+            }
+            
+            showMessage(message, type = 'info') {
+                const div = document.createElement('div');
+                div.className = type;
+                div.textContent = message;
+                this.messages.appendChild(div);
+                
+                setTimeout(() => {
+                    if (div.parentNode) {
+                        div.parentNode.removeChild(div);
+                    }
+                }, 5000);
+            }
+            
+            async testCamera() {
+                this.log('Starting camera test...');
+                
+                try {
+                    // Check basic support
+                    if (!navigator.mediaDevices) {
+                        throw new Error('navigator.mediaDevices not available');
+                    }
+                    
+                    if (!navigator.mediaDevices.getUserMedia) {
+                        throw new Error('getUserMedia not available');
+                    }
+                    
+                    this.log('MediaDevices API is available');
+                    
+                    // Try to get camera access
+                    this.log('Requesting camera access...');
+                    
+                    const constraints = { 
+                        video: { 
+                            width: { ideal: 640 },
+                            height: { ideal: 480 }
+                        } 
+                    };
+                    
+                    this.stream = await navigator.mediaDevices.getUserMedia(constraints);
+                    this.log('Camera access granted!');
+                    
+                    this.video.srcObject = this.stream;
+                    
+                    this.video.onloadedmetadata = () => {
+                        this.log(`Video loaded: ${this.video.videoWidth}x${this.video.videoHeight}`);
+                        this.showMessage('Camera is working!', 'success');
+                    };
+                    
+                } catch (error) {
+                    this.log(`Camera test failed: ${error.name} - ${error.message}`);
+                    
+                    let userMessage = 'Camera test failed: ';
+                    
+                    switch (error.name) {
+                        case 'NotAllowedError':
+                            userMessage += 'Permission denied. Click the camera icon in your browser\'s address bar and allow access.';
+                            break;
+                        case 'NotFoundError':
+                            userMessage += 'No camera found. Please connect a camera.';
+                            break;
+                        case 'NotReadableError':
+                            userMessage += 'Camera is being used by another application. Close other camera apps.';
+                            break;
+                        case 'OverconstrainedError':
+                            userMessage += 'Camera constraints not supported by your camera.';
+                            break;
+                        case 'SecurityError':
+                            userMessage += 'Security error. Make sure you\'re using HTTPS or localhost.';
+                            break;
+                        default:
+                            userMessage += error.message;
+                    }
+                    
+                    this.showMessage(userMessage, 'error');
+                    
+                    // Try a simpler constraint
+                    if (error.name === 'OverconstrainedError') {
+                        this.log('Trying simpler constraints...');
+                        try {
+                            this.stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                            this.video.srcObject = this.stream;
+                            this.log('Simple constraints worked!');
+                            this.showMessage('Camera working with basic settings', 'success');
+                        } catch (simpleError) {
+                            this.log(`Simple constraints also failed: ${simpleError.message}`);
+                        }
+                    }
+                }
+            }
+            
+            stopCamera() {
+                if (this.stream) {
+                    this.stream.getTracks().forEach(track => {
+                        track.stop();
+                        this.log(`Stopped track: ${track.kind}`);
+                    });
+                    this.stream = null;
+                    this.video.srcObject = null;
+                    this.log('Camera stopped');
+                    this.showMessage('Camera stopped', 'info');
+                } else {
+                    this.showMessage('No camera to stop', 'info');
+                }
+            }
+            
+            async checkPermissions() {
+                try {
+                    if ('permissions' in navigator) {
+                        const permission = await navigator.permissions.query({ name: 'camera' });
+                        this.log(`Camera permission: ${permission.state}`);
+                        this.showMessage(`Camera permission: ${permission.state}`, 'info');
+                        
+                        permission.addEventListener('change', () => {
+                            this.log(`Permission changed to: ${permission.state}`);
+                        });
+                    } else {
+                        this.log('Permissions API not available');
+                        this.showMessage('Cannot check permissions - API not available', 'info');
+                    }
+                } catch (error) {
+                    this.log(`Permission check failed: ${error.message}`);
+                    this.showMessage('Permission check failed', 'error');
+                }
+            }
+            
+            async enumerateDevices() {
+                try {
+                    if (!navigator.mediaDevices.enumerateDevices) {
+                        throw new Error('enumerateDevices not available');
+                    }
+                    
+                    const devices = await navigator.mediaDevices.enumerateDevices();
+                    this.log(`Found ${devices.length} media devices:`);
+                    
+                    const videoDevices = devices.filter(device => device.kind === 'videoinput');
+                    this.log(`Video devices: ${videoDevices.length}`);
+                    
+                    devices.forEach((device, index) => {
+                        this.log(`Device ${index}: ${device.kind} - ${device.label || 'Unknown'}`);
+                    });
+                    
+                    this.showMessage(`Found ${videoDevices.length} camera(s)`, 'success');
+                    
+                } catch (error) {
+                    this.log(`Device enumeration failed: ${error.message}`);
+                    this.showMessage('Could not list devices', 'error');
+                }
+            }
+        }
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new CameraDebugger();
+        });
+    </script>
+</body>
+</html>

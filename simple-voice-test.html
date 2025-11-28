@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Voice Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px;
+        }
+        button:hover { background: #45a049; }
+        button:disabled { background: #ccc; }
+        .status {
+            background: #e7f3ff;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border-left: 4px solid #2196F3;
+        }
+        .error { background: #ffebee; border-left-color: #f44336; }
+        .success { background: #e8f5e8; border-left-color: #4caf50; }
+        .warning { background: #fff3e0; border-left-color: #ff9800; }
+        pre {
+            background: #f8f8f8;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎤 Quick Voice Test</h1>
+        <p><strong>Browser:</strong> <span id="browser-info"></span></p>
+        
+        <div class="status" id="status">
+            Click "Test Voice" to check if speech recognition works in your browser.
+        </div>
+
+        <button id="test-voice">🎤 Test Voice</button>
+        <button id="test-mic">🎤 Test Microphone Only</button>
+        
+        <h3>Debug Information:</h3>
+        <pre id="debug"></pre>
+        
+        <h3>What to Do:</h3>
+        <div class="status warning">
+            <strong>If voice recognition doesn't work:</strong>
+            <ol>
+                <li><strong>Try Chrome instead of Brave</strong> - Much better compatibility</li>
+                <li>Or use the manual input in the main app (typing names works perfectly)</li>
+                <li>The face recognition still works great without voice!</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        let recognition = null;
+        let isListening = false;
+
+        function log(message) {
+            const debug = document.getElementById('debug');
+            const timestamp = new Date().toLocaleTimeString();
+            debug.textContent += `[${timestamp}] ${message}\n`;
+            console.log(message);
+        }
+
+        function showStatus(message, type = 'status') {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+        }
+
+        function detectBrowser() {
+            const ua = navigator.userAgent;
+            let browser = 'Unknown';
+            
+            if (ua.includes('Chrome') && ua.includes('Brave')) {
+                browser = 'Brave';
+            } else if (ua.includes('Chrome')) {
+                browser = 'Chrome';
+            } else if (ua.includes('Safari') && !ua.includes('Chrome')) {
+                browser = 'Safari';
+            } else if (ua.includes('Firefox')) {
+                browser = 'Firefox';
+            } else if (ua.includes('Edge')) {
+                browser = 'Edge';
+            }
+            
+            document.getElementById('browser-info').textContent = browser;
+            log(`Detected browser: ${browser}`);
+        }
+
+        function checkSpeechAPI() {
+            const hasWebkit = 'webkitSpeechRecognition' in window;
+            const hasStandard = 'SpeechRecognition' in window;
+            
+            log(`webkitSpeechRecognition available: ${hasWebkit}`);
+            log(`SpeechRecognition available: ${hasStandard}`);
+            
+            if (hasWebkit) {
+                recognition = new webkitSpeechRecognition();
+                log('Using webkitSpeechRecognition');
+                return true;
+            } else if (hasStandard) {
+                recognition = new SpeechRecognition();
+                log('Using SpeechRecognition');
+                return true;
+            }
+            
+            log('❌ Speech Recognition API not available');
+            return false;
+        }
+
+        async function testMicrophone() {
+            showStatus('Testing microphone access...', 'status');
+            
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                log('✅ Microphone access granted');
+                showStatus('✅ Microphone works! You can grant audio permissions.', 'success');
+                
+                // Stop the stream
+                stream.getTracks().forEach(track => track.stop());
+                return true;
+            } catch (error) {
+                log(`❌ Microphone failed: ${error.name} - ${error.message}`);
+                showStatus(`❌ Microphone failed: ${error.message}`, 'error');
+                return false;
+            }
+        }
+
+        async function testVoiceRecognition() {
+            showStatus('Testing speech recognition...', 'status');
+            
+            if (!checkSpeechAPI()) {
+                showStatus('❌ Speech Recognition not supported in this browser. Try Chrome!', 'error');
+                return;
+            }
+
+            // Test microphone first
+            const micWorking = await testMicrophone();
+            if (!micWorking) {
+                return;
+            }
+
+            try {
+                recognition.continuous = false;
+                recognition.interimResults = true;
+                recognition.lang = 'en-US';
+
+                let timeoutId;
+                let hasStarted = false;
+
+                recognition.onstart = () => {
+                    hasStarted = true;
+                    isListening = true;
+                    log('✅ Speech recognition started');
+                    showStatus('🎤 Listening... Say something like "Hello test"', 'success');
+                    
+                    // Auto-stop after 5 seconds
+                    timeoutId = setTimeout(() => {
+                        if (isListening) {
+                            recognition.stop();
+                            log('Auto-stopped after 5 seconds');
+                        }
+                    }, 5000);
+                };
+
+                recognition.onresult = (event) => {
+                    clearTimeout(timeoutId);
+                    
+                    for (let i = 0; i < event.results.length; i++) {
+                        const transcript = event.results[i][0].transcript;
+                        const isFinal = event.results[i].isFinal;
+                        
+                        if (isFinal) {
+                            log(`✅ Heard: "${transcript}"`);
+                            showStatus(`✅ SUCCESS! You said: "${transcript}"`, 'success');
+                        } else {
+                            log(`Interim: "${transcript}"`);
+                            showStatus(`🎤 Hearing: "${transcript}"...`, 'status');
+                        }
+                    }
+                };
+
+                recognition.onerror = (event) => {
+                    clearTimeout(timeoutId);
+                    isListening = false;
+                    
+                    log(`❌ Speech error: ${event.error}`);
+                    
+                    let message = `❌ Voice recognition failed: ${event.error}`;
+                    if (event.error === 'not-allowed') {
+                        message += ' - Permission denied. Check browser settings.';
+                    } else if (event.error === 'service-not-allowed') {
+                        message += ' - Service blocked. Try Chrome browser.';
+                    }
+                    
+                    showStatus(message, 'error');
+                };
+
+                recognition.onend = () => {
+                    clearTimeout(timeoutId);
+                    isListening = false;
+                    log('Speech recognition ended');
+                    
+                    if (!hasStarted) {
+                        showStatus('❌ Speech recognition failed to start. Try Chrome browser.', 'error');
+                    }
+                };
+
+                log('Attempting to start speech recognition...');
+                recognition.start();
+
+            } catch (error) {
+                log(`❌ Exception: ${error.message}`);
+                showStatus(`❌ Failed to start: ${error.message}. Try Chrome browser.`, 'error');
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            detectBrowser();
+            
+            document.getElementById('test-voice').addEventListener('click', testVoiceRecognition);
+            document.getElementById('test-mic').addEventListener('click', testMicrophone);
+        });
+    </script>
+</body>
+</html>

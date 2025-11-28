@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AR Dementia Aid - Face Recognition Helper</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <h1>AR Dementia Aid</h1>
+            <p>Face Recognition Helper</p>
+        </header>
+
+        <!-- Camera and Face Detection Area -->
+        <div class="camera-container">
+            <video id="video" autoplay muted playsinline></video>
+            <canvas id="overlay"></canvas>
+            
+            <!-- Face Recognition Labels will be positioned here -->
+            <div id="face-labels"></div>
+        </div>
+
+        <!-- Control Panel -->
+        <div class="control-panel">
+            <button id="start-camera" class="btn btn-primary">Start Camera</button>
+            <button id="introduce-btn" class="btn btn-secondary">Introduce Yourself</button>
+            <button id="settings-btn" class="btn btn-secondary">⚙️ Settings</button>
+        </div>
+
+        <!-- Introduction Modal -->
+        <div id="introduction-modal" class="modal hidden">
+            <div class="modal-content">
+                <h3>Introduce Yourself</h3>
+                <p>Please look at the camera and say your name and relationship:</p>
+                
+                <!-- Voice Input Section -->
+                <div class="voice-input-section">
+                    <button id="start-voice" class="btn btn-voice">🎤 Start Voice Recording</button>
+                    <button id="stop-voice" class="btn btn-voice hidden">⏹️ Stop Recording</button>
+                    <div id="voice-status" class="voice-status">Click "Start Voice Recording" and say: "My name is [Your Name], I am your [Relationship]"</div>
+                    <div id="voice-result" class="voice-result hidden"></div>
+                </div>
+                
+                <!-- Manual Input Section -->
+                <div class="manual-input-section">
+                    <p class="section-divider">OR type manually:</p>
+                    <input type="text" id="person-name" placeholder="Enter your name" maxlength="50">
+                    <input type="text" id="person-relation" placeholder="e.g., Son, Daughter, Friend" maxlength="50">
+                </div>
+                
+                <div class="modal-buttons">
+                    <button id="save-person" class="btn btn-primary">Save Person</button>
+                    <button id="cancel-intro" class="btn btn-secondary">Cancel</button>
+                </div>
+                <div id="capture-status"></div>
+            </div>
+        </div>
+
+        <!-- Settings Modal -->
+        <div id="settings-modal" class="modal hidden">
+            <div class="modal-content">
+                <h3>Medicine Reminder Settings</h3>
+                <p>Set reminder times:</p>
+                <div class="reminder-settings">
+                    <label for="reminder-time">Reminder Time:</label>
+                    <input type="time" id="reminder-time" value="09:00">
+                    <button id="add-reminder" class="btn btn-secondary">Add Reminder</button>
+                </div>
+                <div id="active-reminders">
+                    <h4>Active Reminders:</h4>
+                    <ul id="reminder-list"></ul>
+                </div>
+                <div class="modal-buttons">
+                    <button id="close-settings" class="btn btn-primary">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Medicine Reminder Popup -->
+        <div id="medicine-reminder" class="reminder-popup hidden">
+            <div class="reminder-content">
+                <h2>⏰ Medicine Reminder</h2>
+                <p>It's time to take your medicine!</p>
+                <button id="dismiss-reminder" class="btn btn-primary">Got it!</button>
+            </div>
+        </div>
+
+        <!-- Loading Indicator -->
+        <div id="loading" class="loading hidden">
+            <div class="spinner"></div>
+            <p>Loading face recognition models...</p>
+        </div>
+
+        <!-- Status Messages -->
+        <div id="status-message" class="status-message hidden"></div>
+
+        <!-- Known People List (for debugging/management) -->
+        <div class="known-people-panel">
+            <button id="toggle-people-list" class="btn btn-small">👥 Known People</button>
+            <div id="known-people-list" class="hidden">
+                <h4>Known People:</h4>
+                <ul id="people-list"></ul>
+                <button id="clear-all-people" class="btn btn-danger btn-small">Clear All</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

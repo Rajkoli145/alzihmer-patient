@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brave Browser - Voice Recognition Setup</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            min-height: 100vh;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            border-radius: 15px;
+            margin: 20px 0;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        h1 { color: #FF6B35; text-align: center; }
+        h2 { color: #4CAF50; margin-top: 30px; }
+        
+        .step {
+            background: rgba(76, 175, 80, 0.1);
+            padding: 15px;
+            border-left: 4px solid #4CAF50;
+            margin: 15px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        
+        .warning {
+            background: rgba(255, 152, 0, 0.2);
+            border: 1px solid rgba(255, 152, 0, 0.5);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        
+        .success {
+            background: rgba(76, 175, 80, 0.2);
+            border: 1px solid rgba(76, 175, 80, 0.5);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        
+        code {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+        
+        .btn {
+            background: #4CAF50;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            margin: 10px 5px;
+            font-weight: bold;
+        }
+        
+        .btn:hover { background: #45a049; }
+        .btn-orange { background: #FF6B35; }
+        .btn-orange:hover { background: #e5522d; }
+        
+        img {
+            max-width: 100%;
+            border-radius: 8px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🦁 Brave Browser Voice Setup</h1>
+        <p><strong>Voice recognition is currently blocked in Brave Browser.</strong> Follow these steps to enable it for the AR Dementia Aid:</p>
+    </div>
+
+    <div class="card">
+        <h2>📋 Step-by-Step Setup</h2>
+
+        <div class="step">
+            <h3>Step 1: Enable Microphone Permission</h3>
+            <ol>
+                <li>In Brave, go to <code>brave://settings/content/microphone</code></li>
+                <li>Or: Click ⋮ (menu) → Settings → Privacy and Security → Site and Shields Settings → Microphone</li>
+                <li>Under "Allowed", click "Add" and enter: <code>http://127.0.0.1:8000</code></li>
+                <li>Make sure it's set to "Allow"</li>
+            </ol>
+        </div>
+
+        <div class="step">
+            <h3>Step 2: Disable Brave Shields for Localhost</h3>
+            <ol>
+                <li>Visit <code>http://127.0.0.1:8000</code></li>
+                <li>Click the Brave Shield 🦁 icon in the address bar</li>
+                <li>Toggle "Shields" to OFF for this site</li>
+                <li>The page will reload with shields disabled</li>
+            </ol>
+        </div>
+
+        <div class="step">
+            <h3>Step 3: Enable Experimental Features</h3>
+            <ol>
+                <li>Go to <code>brave://flags/</code> in address bar</li>
+                <li>Search for: <strong>"experimental web platform features"</strong></li>
+                <li>Set it to <strong>"Enabled"</strong></li>
+                <li>Click "Relaunch" to restart Brave</li>
+            </ol>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>🧪 Test Voice Recognition</h2>
+        <p>After completing the setup:</p>
+        <a href="/voice-test.html" class="btn">Test Voice Recognition</a>
+        <a href="/" class="btn btn-orange">Open Main App</a>
+    </div>
+
+    <div class="card">
+        <h2>🌐 Alternative Browsers</h2>
+        <div class="warning">
+            <strong>Having trouble with Brave?</strong> These browsers have better speech recognition support:
+            <ul>
+                <li><strong>Google Chrome</strong> - Best compatibility</li>
+                <li><strong>Microsoft Edge</strong> - Excellent support</li>
+                <li><strong>Safari</strong> - Good on macOS (may need HTTPS)</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>🔧 Troubleshooting</h2>
+        
+        <h3>Voice Recognition Starts Then Stops Immediately:</h3>
+        <ul>
+            <li>Make sure microphone permission is granted</li>
+            <li>Check if another app is using the microphone</li>
+            <li>Refresh the page after changing settings</li>
+            <li>Try speaking immediately when recording starts</li>
+        </ul>
+
+        <h3>Still Not Working?</h3>
+        <div class="success">
+            <strong>Good news!</strong> The app works perfectly without voice recognition. You can still:
+            <ul>
+                <li>✅ Use the camera for face recognition</li>
+                <li>✅ Add people manually by typing their name</li>
+                <li>✅ Set up medicine reminders</li>
+                <li>✅ Recognize faces in real-time</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>📝 Voice Commands</h2>
+        <p>When voice recognition is working, use these exact phrases:</p>
+        <div class="step">
+            <strong>Format:</strong> "My name is [Name], I am your [Relationship]"<br><br>
+            <strong>Examples:</strong>
+            <ul>
+                <li>"My name is Pranav, I am your son"</li>
+                <li>"My name is Sarah, I am your daughter"</li>
+                <li>"My name is Dr. Smith, I am your doctor"</li>
+                <li>"My name is Maria, I am your caregiver"</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="card" style="text-align: center;">
+        <h2>🎯 Ready to Test?</h2>
+        <a href="/voice-test.html" class="btn">🎤 Voice Test</a>
+        <a href="/" class="btn btn-orange">🎥 Main App</a>
+    </div>
+</body>
+</html>
